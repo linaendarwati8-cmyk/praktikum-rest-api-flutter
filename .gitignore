@@ -1,0 +1,8 @@
+# Flutter
+inventaris_flutter/.dart_tool/
+inventaris_flutter/build/
+inventaris_flutter/android/local.properties
+
+# PHP
+backend/.env
+backend/vendor/
