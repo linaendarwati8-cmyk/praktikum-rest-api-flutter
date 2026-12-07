@@ -547,6 +547,7 @@ class Mahasiswa {
   final String prodi;
   final int semester;
   final String fakultas;
+  final String? foto; 
 
   Mahasiswa({
     required this.id,
@@ -555,6 +556,7 @@ class Mahasiswa {
     required this.prodi,
     required this.semester,
     required this.fakultas,
+    this.foto,
   });
 
   factory Mahasiswa.fromJson(Map<String, dynamic> json) {
@@ -565,6 +567,7 @@ class Mahasiswa {
       prodi: json['prodi'].toString(),
       semester: int.parse(json['semester'].toString()),
       fakultas: json['fakultas'].toString(),
+      foto: json['foto']?.toString(),
     );
   }
 }
@@ -641,6 +644,7 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
     String prodi,
     int semester,
     String fakultas,
+    String? foto,
   ) async {
     final response = await http.post(
       Uri.parse(mahasiswaApiUrl),
@@ -651,6 +655,7 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
         'prodi': prodi,
         'semester': semester,
         'fakultas': fakultas,
+        'foto': foto,
       }),
     );
 
@@ -672,6 +677,7 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
     String prodi,
     int semester,
     String fakultas,
+    String? foto,
   ) async {
     final response = await http.put(
       Uri.parse(mahasiswaApiUrl),
@@ -683,6 +689,7 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
         'prodi': prodi,
         'semester': semester,
         'fakultas': fakultas,
+        'foto': foto,
       }),
     );
 
@@ -743,6 +750,9 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
       text: mahasiswa?.fakultas ??
           'Fakultas Sains dan Teknologi',
     );
+    final fotoController = TextEditingController(
+      text: mahasiswa?.foto ?? '',
+    );
 
     final bool modeEdit = mahasiswa != null;
 
@@ -791,6 +801,10 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
                           'Fakultas',
                           wajib: true,
                         ),
+                        fieldMahasiswa(
+                          fotoController,
+                          'Foto (URL)',
+                        ), 
                       ],
                     ),
                   ),
@@ -822,8 +836,10 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
                             final semester = int.parse(
                               semesterController.text.trim(),
                             );
-                            final fakultas =
-                                fakultasController.text.trim();
+                            final fakultas = fakultasController.text.trim();
+                            final foto = fotoController.text.trim().isEmpty
+                                ? null
+                                : fotoController.text.trim(); 
 
                             if (modeEdit) {
                               await ubahMahasiswa(
@@ -833,6 +849,7 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
                                 prodi,
                                 semester,
                                 fakultas,
+                                foto,
                               );
                             } else {
                               await tambahMahasiswa(
@@ -841,6 +858,7 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
                                 prodi,
                                 semester,
                                 fakultas,
+                                foto,
                               );
                             }
 
@@ -871,6 +889,7 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
     prodiController.dispose();
     semesterController.dispose();
     fakultasController.dispose();
+    fotoController.dispose();
   }
 
   Widget fieldMahasiswa(
@@ -1010,60 +1029,90 @@ class _MahasiswaPageState extends State<MahasiswaPage> {
                             margin: const EdgeInsets.only(bottom: 12),
                             child: Padding(
                               padding: const EdgeInsets.all(16),
-                              child: Row(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          mahasiswa.nama,
-                                          style: const TextStyle(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text('NIM: ${mahasiswa.nim}'),
-                                        Text('Prodi: ${mahasiswa.prodi}'),
-                                        Text(
-                                          'Semester: ${mahasiswa.semester}',
-                                        ),
-                                        Text(
-                                          'Fakultas: ${mahasiswa.fakultas}',
-                                        ),
-                                        Text('ID: ${mahasiswa.id}'),
-                                      ],
-                                    ),
-                                  ),
-                                  Column(
-                                    children: [
-                                      IconButton(
-                                        onPressed: () {
-                                          tampilkanForm(
-                                            mahasiswa: mahasiswa,
-                                          );
-                                        },
-                                        icon: const Icon(Icons.edit),
-                                        tooltip: 'Ubah',
-                                      ),
-                                      IconButton(
-                                        onPressed: () {
-                                          konfirmasiHapus(mahasiswa);
-                                        },
-                                        icon: const Icon(
-                                          Icons.delete_outline,
-                                          color: Colors.red,
-                                        ),
-                                        tooltip: 'Hapus',
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                              
+child: Row(
+  crossAxisAlignment: CrossAxisAlignment.center,
+  children: [
+    ClipOval(
+      child: mahasiswa.foto != null &&
+              mahasiswa.foto!.trim().isNotEmpty
+          ? Image.network(
+              mahasiswa.foto!.trim(),
+              width: 60,
+              height: 60,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  width: 60,
+                  height: 60,
+                  color: Colors.grey.shade200,
+                  child: const Icon(
+                    Icons.person,
+                    size: 30,
+                    color: Colors.grey,
+                  ),
+                );
+              },
+            )
+          : Container(
+              width: 60,
+              height: 60,
+              color: Colors.grey.shade200,
+              child: const Icon(
+                Icons.person,
+                size: 30,
+                color: Colors.grey,
+              ),
+            ),
+    ),
+
+    const SizedBox(width: 14),
+
+    Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            mahasiswa.nama,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text('NIM: ${mahasiswa.nim}'),
+          Text('Prodi: ${mahasiswa.prodi}'),
+          Text('Semester: ${mahasiswa.semester}'),
+          Text('Fakultas: ${mahasiswa.fakultas}'),
+          Text('ID: ${mahasiswa.id}'),
+        ],
+      ),
+    ),
+
+    Column(
+      children: [
+        IconButton(
+          onPressed: () {
+            tampilkanForm(mahasiswa: mahasiswa);
+          },
+          icon: const Icon(Icons.edit),
+          tooltip: 'Ubah',
+        ),
+        IconButton(
+          onPressed: () {
+            konfirmasiHapus(mahasiswa);
+          },
+          icon: const Icon(
+            Icons.delete_outline,
+            color: Colors.red,
+          ),
+          tooltip: 'Hapus',
+        ),
+      ],
+    ),
+  ],
+),
+
                             ),
                           );
                         },
